@@ -1,0 +1,118 @@
+<div class="dashboard">
+
+  <!-- ── LEFT: Configuration ───────────────────────────────────── -->
+  <div class="panel panel--input">
+    <h2 class="panel-title">Configuration</h2>
+
+    <div class="field">
+      <label class="label">Target URL</label>
+      <input
+        class="text-input"
+        type="url"
+        placeholder="https://example.com"
+        [(ngModel)]="url"
+        [disabled]="isRunning"
+      />
+    </div>
+
+    <div class="field field--grow">
+      <label class="label">Test Description</label>
+      <textarea
+        class="text-input textarea"
+        placeholder="Describe what functionality to test in plain English…"
+        [(ngModel)]="description"
+        [disabled]="isRunning"
+      ></textarea>
+    </div>
+
+    <button
+      class="run-btn"
+      (click)="runTest()"
+      [disabled]="isRunning || !url || !description"
+    >
+      @if (!isRunning) {
+        <span class="run-icon">▶</span> Run Test
+      } @else {
+        <span class="spinner"></span>
+        <span class="run-node">{{ currentNode || 'Starting…' }}</span>
+      }
+    </button>
+
+    @if (runResult) {
+      <div class="result-badge" [class.result-badge--passed]="runResult === 'passed'" [class.result-badge--failed]="runResult === 'failed'">
+        @if (runResult === 'passed') { ✓ PASSED } @else { ✗ FAILED }
+      </div>
+    }
+  </div>
+
+  <!-- ── CENTER: Live Logs ──────────────────────────────────────── -->
+  <div class="panel panel--logs">
+    <h2 class="panel-title">
+      Live Logs
+      @if (isRunning) { <span class="live-dot"></span> }
+    </h2>
+
+    <div class="logs-list" #logsEl>
+      @if (logs.length === 0) {
+        <div class="empty-hint">Run a test to see logs…</div>
+      }
+
+      @for (entry of logs; track entry.id) {
+        @if (entry.isSeparator) {
+          <div class="separator">
+            <div class="sep-line"></div>
+            <span class="sep-label">{{ entry.separatorText }}</span>
+            <div class="sep-line"></div>
+          </div>
+        } @else {
+          <div class="log-entry" [class.log-entry--error]="entry.level === 'error'">
+            <span class="log-time">{{ formatTime(entry.timestamp) }}</span>
+            <span class="badge" [ngClass]="badgeClass(entry.node)">{{ entry.node }}</span>
+            <span class="log-msg">{{ entry.message }}</span>
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Screenshots ────────────────────────────────────── -->
+  <div class="panel panel--shots">
+    <h2 class="panel-title">
+      Screenshots
+      @if (screenshots.length > 0) {
+        <span class="count">{{ screenshots.length }}</span>
+      }
+    </h2>
+
+    @if (screenshots.length === 0) {
+      <div class="empty-hint">Screenshots will appear here…</div>
+    }
+
+    <div class="shots-grid">
+      @for (shot of screenshots; track shot.url) {
+        <div
+          class="shot-card"
+          [class.shot-card--error]="shot.isError"
+          (click)="openModal(shot.url)"
+        >
+          <img class="shot-img" [src]="shot.url" [alt]="shot.label" loading="lazy" />
+          <span class="shot-label">{{ shot.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Modal ─────────────────────────────────────────────────────── -->
+@if (modalUrl) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <button class="modal-close" (click)="closeModal()">✕</button>
+    <img
+      class="modal-img"
+      [src]="modalUrl"
+      alt="Screenshot"
+      (click)="$event.stopPropagation()"
+    />
+  </div>
+}
